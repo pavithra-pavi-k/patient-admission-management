@@ -15,7 +15,14 @@ const emptyPatient = {
   status: 'Admitted'
 }
 
-const wards = ['General', 'ICU', 'Emergency', 'Pediatrics']
+const genders = ['Male', 'Female', 'Other']
+
+const wards = [
+  'General',
+  'ICU',
+  'Emergency',
+  'Pediatrics'
+]
 
 const departments = [
   'Cardiology',
@@ -31,6 +38,8 @@ const doctors = [
   'Dr. Kumar',
   'Dr. Reddy'
 ]
+
+const statuses = ['Admitted', 'Discharged']
 
 // Get today's date in YYYY-MM-DD format using local time.
 const getToday = () => {
@@ -94,7 +103,7 @@ function App() {
     loadPatients()
   }, [loadPatients])
 
-  // Search and apply filters.
+  // Search and apply all filters.
   const filteredPatients = useMemo(() => {
     const searchText = search.trim().toLowerCase()
 
@@ -177,31 +186,95 @@ function App() {
   }
 
   // Handle input changes.
-const handleChange = event => {
-  const { name, value } = event.target
+  const handleChange = event => {
+    const { name, value } = event.target
 
-  // Prevent future admission dates.
-  if (name === 'admissionDate' && value > getToday()) {
-    setError('Admission date cannot be in the future.')
-    return
+    // Prevent future admission dates.
+    if (name === 'admissionDate' && value > getToday()) {
+      setError('Admission date cannot be in the future.')
+      return
+    }
+
+    setError('')
+
+    setForm(previous => ({
+      ...previous,
+      [name]: value
+    }))
   }
-
-  setError('')
-
-  setForm(previous => ({
-    ...previous,
-    [name]: value
-  }))
-}
 
   // Handle patient name separately.
   const handleNameChange = event => {
     const value = event.target.value.replace(/[^a-zA-Z ]/g, '')
 
+    setError('')
+
     setForm(previous => ({
       ...previous,
       name: value
     }))
+  }
+
+  // Validate all patient information.
+  const validatePatient = () => {
+    const trimmedName = form.name.trim()
+
+    // Name validation.
+    if (!trimmedName) {
+      return 'Please enter the patient name.'
+    }
+
+    if (!/^[a-zA-Z ]+$/.test(trimmedName)) {
+      return 'Patient name should contain letters and spaces only.'
+    }
+
+    // Age validation: 0 to 120.
+    const age = Number(form.age)
+
+    if (
+      form.age === '' ||
+      !Number.isInteger(age) ||
+      age < 0 ||
+      age > 120
+    ) {
+      return 'Age must be a whole number between 0 and 120.'
+    }
+
+    // Gender validation.
+    if (!genders.includes(form.gender)) {
+      return 'Please select a valid gender.'
+    }
+
+    // Ward validation.
+    if (!wards.includes(form.ward)) {
+      return 'Please select a valid ward.'
+    }
+
+    // Department validation.
+    if (!departments.includes(form.department)) {
+      return 'Please select a valid department.'
+    }
+
+    // Doctor validation.
+    if (!doctors.includes(form.doctor)) {
+      return 'Please select a valid doctor.'
+    }
+
+    // Admission date validation.
+    if (!form.admissionDate) {
+      return 'Please select the admission date.'
+    }
+
+    if (form.admissionDate > getToday()) {
+      return 'Admission date cannot be in the future.'
+    }
+
+    // Status validation.
+    if (!statuses.includes(form.status)) {
+      return 'Please select a valid patient status.'
+    }
+
+    return null
   }
 
   // Add or update patient.
@@ -211,39 +284,17 @@ const handleChange = event => {
     setError('')
     setSuccess('')
 
-    const trimmedName = form.name.trim()
+    const validationError = validatePatient()
 
-    if (!trimmedName) {
-      setError('Please enter the patient name.')
-      return
-    }
-
-    if (!/^[a-zA-Z ]+$/.test(trimmedName)) {
-      setError('Patient name should contain letters and spaces only.')
-      return
-    }
-
-    const age = Number(form.age)
-
-    if (!Number.isInteger(age) || age < 1 || age > 120) {
-      setError('Age must be a whole number between 1 and 120.')
-      return
-    }
-
-    if (!form.admissionDate) {
-      setError('Please select the admission date.')
-      return
-    }
-
-    if (form.admissionDate > getToday()) {
-      setError('Admission date cannot be in the future.')
+    if (validationError) {
+      setError(validationError)
       return
     }
 
     const patientData = {
       ...form,
-      name: trimmedName,
-      age
+      name: form.name.trim(),
+      age: Number(form.age)
     }
 
     try {
@@ -263,6 +314,7 @@ const handleChange = event => {
 
       if (!response.ok) {
         const message = await response.text()
+
         throw new Error(
           message || 'Unable to save patient. Please check the entered details.'
         )
@@ -389,6 +441,7 @@ const handleChange = event => {
       {error && (
         <div className="error-message" role="alert">
           <span>{error}</span>
+
           <button
             type="button"
             onClick={() => setError('')}
@@ -403,6 +456,7 @@ const handleChange = event => {
       {success && (
         <div className="success-message" role="status">
           <span>{success}</span>
+
           <button
             type="button"
             onClick={() => setSuccess('')}
@@ -441,6 +495,7 @@ const handleChange = event => {
           <form onSubmit={handleSubmit}>
             <div className="form-grid">
 
+              {/* Patient Name */}
               <input
                 name="name"
                 type="text"
@@ -453,11 +508,12 @@ const handleChange = event => {
                 required
               />
 
+              {/* Age: 0 to 120 */}
               <input
                 name="age"
                 type="number"
                 placeholder="Age"
-                min="1"
+                min="0"
                 max="120"
                 step="1"
                 value={form.age}
@@ -465,6 +521,7 @@ const handleChange = event => {
                 required
               />
 
+              {/* Gender */}
               <select
                 name="gender"
                 value={form.gender}
@@ -472,11 +529,15 @@ const handleChange = event => {
                 required
               >
                 <option value="">Select Gender</option>
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
+
+                {genders.map(gender => (
+                  <option key={gender} value={gender}>
+                    {gender}
+                  </option>
+                ))}
               </select>
 
+              {/* Ward */}
               <select
                 name="ward"
                 value={form.ward}
@@ -484,6 +545,7 @@ const handleChange = event => {
                 required
               >
                 <option value="">Select Ward</option>
+
                 {wards.map(ward => (
                   <option key={ward} value={ward}>
                     {ward}
@@ -491,6 +553,7 @@ const handleChange = event => {
                 ))}
               </select>
 
+              {/* Department */}
               <select
                 name="department"
                 value={form.department}
@@ -498,6 +561,7 @@ const handleChange = event => {
                 required
               >
                 <option value="">Select Department</option>
+
                 {departments.map(department => (
                   <option key={department} value={department}>
                     {department}
@@ -505,6 +569,7 @@ const handleChange = event => {
                 ))}
               </select>
 
+              {/* Doctor */}
               <select
                 name="doctor"
                 value={form.doctor}
@@ -512,6 +577,7 @@ const handleChange = event => {
                 required
               >
                 <option value="">Select Doctor</option>
+
                 {doctors.map(doctor => (
                   <option key={doctor} value={doctor}>
                     {doctor}
@@ -519,7 +585,7 @@ const handleChange = event => {
                 ))}
               </select>
 
-              {/* Only one Admission Date input */}
+              {/* Admission Date */}
               <input
                 name="admissionDate"
                 type="date"
@@ -529,18 +595,23 @@ const handleChange = event => {
                 required
               />
 
+              {/* Patient Status */}
               <select
                 name="status"
                 value={form.status}
                 onChange={handleChange}
                 required
               >
-                <option value="Admitted">Admitted</option>
-                <option value="Discharged">Discharged</option>
+                {statuses.map(status => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
               </select>
 
             </div>
 
+            {/* Form buttons */}
             <div className="form-actions">
               <button
                 type="submit"
@@ -589,8 +660,12 @@ const handleChange = event => {
               onChange={event => setStatusFilter(event.target.value)}
             >
               <option value="All">All Status</option>
-              <option value="Admitted">Admitted</option>
-              <option value="Discharged">Discharged</option>
+
+              {statuses.map(status => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
             </select>
 
             {/* Ward Filter */}
@@ -599,6 +674,7 @@ const handleChange = event => {
               onChange={event => setWardFilter(event.target.value)}
             >
               <option value="All">All Wards</option>
+
               {wards.map(ward => (
                 <option key={ward} value={ward}>
                   {ward}
@@ -612,6 +688,7 @@ const handleChange = event => {
               onChange={event => setDepartmentFilter(event.target.value)}
             >
               <option value="All">All Departments</option>
+
               {departments.map(department => (
                 <option key={department} value={department}>
                   {department}
@@ -625,6 +702,7 @@ const handleChange = event => {
               onChange={event => setDoctorFilter(event.target.value)}
             >
               <option value="All">All Doctors</option>
+
               {doctors.map(doctor => (
                 <option key={doctor} value={doctor}>
                   {doctor}
@@ -640,6 +718,7 @@ const handleChange = event => {
             >
               Reset Filters
             </button>
+
           </div>
         </div>
 
@@ -650,7 +729,7 @@ const handleChange = event => {
           </p>
         )}
 
-        {/* Loading */}
+        {/* Loading and patient results */}
         {loading ? (
           <p className="message">Loading patients...</p>
         ) : filteredPatients.length === 0 ? (
@@ -699,6 +778,7 @@ const handleChange = event => {
                     <td>
                       <div className="action-buttons">
 
+                        {/* Edit */}
                         <button
                           type="button"
                           className="edit-btn"
@@ -708,6 +788,7 @@ const handleChange = event => {
                           Edit
                         </button>
 
+                        {/* Discharge */}
                         {patient.status === 'Admitted' && (
                           <button
                             type="button"
@@ -721,6 +802,7 @@ const handleChange = event => {
                           </button>
                         )}
 
+                        {/* Delete */}
                         <button
                           type="button"
                           className="delete-btn"
@@ -738,11 +820,10 @@ const handleChange = event => {
             </table>
           </div>
         )}
+
       </section>
     </div>
   )
 }
 
 export default App
-
-
