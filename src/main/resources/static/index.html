@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Management</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #182230;
+      --muted: #5c6b7f;
+      --border: #dce3ec;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #b91c1c;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --info-bg: #e0f2fe;
+      --info-text: #075985;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      font-weight: 600;
+    }
+
+    .stat-value {
+      margin-top: 4px;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    input, select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button:hover { background: #f1f5f9; }
+
+    button.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.primary:hover { background: var(--primary-hover); }
+
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fff5f5;
+    }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .banner.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .banner.info {
+      display: block;
+      background: var(--info-bg);
+      color: var(--info-text);
+      border: 1px solid #7dd3fc;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge.admitted {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge.discharged {
+      background: var(--success-bg);
+      color: var(--success-text);
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div>
+      <h1>Patient Management</h1>
+      <p class="subtitle">Connected to <code>/api/patients</code></p>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Patients</div>
+        <div class="stat-value" id="totalCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Admitted</div>
+        <div class="stat-value" id="admittedCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Discharged</div>
+        <div class="stat-value" id="dischargedCount">0</div>
+      </div>
+    </div>
+
+    <div id="banner" class="banner"></div>
+
+    <section class="card">
+      <h2 id="formTitle">Admit New Patient</h2>
+      <form id="patientForm">
+        <input type="hidden" id="patientId" />
+        <div class="form-grid">
+          <label>
+            Name
+            <input type="text" id="name" required placeholder="Aarav Nair" />
+          </label>
+          <label>
+            Age
+            <input type="number" id="age" min="0" max="120" required placeholder="34" />
+          </label>
+          <label>
+            Gender
+            <select id="gender" required>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label>
+            Ward
+            <select id="ward" required>
+              <option value="General">General</option>
+              <option value="ICU">ICU</option>
+              <option value="Emergency">Emergency</option>
+              <option value="Pediatrics">Pediatrics</option>
+            </select>
+          </label>
+          <label>
+            Department
+            <select id="department" required>
+              <option value="Cardiology">Cardiology</option>
+              <option value="Neurology">Neurology</option>
+              <option value="Orthopedics">Orthopedics</option>
+              <option value="Pediatrics">Pediatrics</option>
+              <option value="General Medicine">General Medicine</option>
+            </select>
+          </label>
+          <label>
+            Doctor
+            <select id="doctor" required>
+              <option value="Dr. Sharma">Dr. Sharma</option>
+              <option value="Dr. Patel">Dr. Patel</option>
+              <option value="Dr. Kumar">Dr. Kumar</option>
+              <option value="Dr. Reddy">Dr. Reddy</option>
+            </select>
+          </label>
+          <label>
+            Admission Date
+            <input type="date" id="admissionDate" required />
+          </label>
+          <label id="statusField" style="display: none;">
+            Status
+            <select id="status">
+              <option value="Admitted">Admitted</option>
+              <option value="Discharged">Discharged</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="primary" id="submitBtn">Save Patient</button>
+          <button type="button" id="cancelEditBtn" style="display: none;">Cancel Edit</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Filter & Search</h2>
+      <div class="form-grid">
+        <label>
+          Name
+          <input type="text" id="filterName" placeholder="Search by name..." />
+        </label>
+        <label>
+          Ward
+          <select id="filterWard">
+            <option value="">All Wards</option>
+            <option value="General">General</option>
+            <option value="ICU">ICU</option>
+            <option value="Emergency">Emergency</option>
+            <option value="Pediatrics">Pediatrics</option>
+          </select>
+        </label>
+        <label>
+          Department
+          <select id="filterDepartment">
+            <option value="">All Departments</option>
+            <option value="Cardiology">Cardiology</option>
+            <option value="Neurology">Neurology</option>
+            <option value="Orthopedics">Orthopedics</option>
+            <option value="Pediatrics">Pediatrics</option>
+            <option value="General Medicine">General Medicine</option>
+          </select>
+        </label>
+        <label>
+          Doctor
+          <select id="filterDoctor">
+            <option value="">All Doctors</option>
+            <option value="Dr. Sharma">Dr. Sharma</option>
+            <option value="Dr. Patel">Dr. Patel</option>
+            <option value="Dr. Kumar">Dr. Kumar</option>
+            <option value="Dr. Reddy">Dr. Reddy</option>
+          </select>
+        </label>
+        <label>
+          Status
+          <select id="filterStatus">
+            <option value="">All Statuses</option>
+            <option value="Admitted">Admitted</option>
+            <option value="Discharged">Discharged</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="applyFiltersBtn">Apply Filters</button>
+        <button type="button" id="resetFiltersBtn">Reset</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Patients</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>Ward</th>
+              <th>Department</th>
+              <th>Doctor</th>
+              <th>Admitted</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="patientsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API_BASE = window.location.protocol === "file:"
+      ? "http://localhost:8080/api/patients"
+      : "/api/patients";
+
+    let cachedPatients = [];
+
+    const banner = document.getElementById("banner");
+    const form = document.getElementById("patientForm");
+    const formTitle = document.getElementById("formTitle");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const statusField = document.getElementById("statusField");
+    const patientsBody = document.getElementById("patientsBody");
+
+    function todayIso() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    document.getElementById("admissionDate").value = todayIso();
+
+    function showBanner(message, type = "info") {
+      banner.textContent = message;
+      banner.className = `banner ${type}`;
+    }
+
+    function clearBanner() {
+      banner.className = "banner";
+      banner.textContent = "";
+    }
+
+    function updateStats(patients) {
+      const total = patients.length;
+      const discharged = patients.filter(p => (p.status || "").toLowerCase() === "discharged").length;
+      const admitted = total - discharged;
+
+      document.getElementById("totalCount").textContent = total;
+      document.getElementById("admittedCount").textContent = admitted;
+      document.getElementById("dischargedCount").textContent = discharged;
+    }
+
+    function resetForm() {
+      form.reset();
+      document.getElementById("patientId").value = "";
+      document.getElementById("admissionDate").value = todayIso();
+      statusField.style.display = "none";
+      cancelEditBtn.style.display = "none";
+      formTitle.textContent = "Admit New Patient";
+      submitBtn.textContent = "Save Patient";
+    }
+
+    function startEdit(id) {
+      const p = cachedPatients.find(item => item.id === id);
+      if (!p) return;
+
+      document.getElementById("patientId").value = p.id;
+      document.getElementById("name").value = p.name;
+      document.getElementById("age").value = p.age;
+      document.getElementById("gender").value = p.gender;
+      document.getElementById("ward").value = p.ward;
+      document.getElementById("department").value = p.department;
+      document.getElementById("doctor").value = p.doctor;
+      document.getElementById("admissionDate").value = p.admissionDate;
+      document.getElementById("status").value = p.status || "Admitted";
+
+      statusField.style.display = "flex";
+      cancelEditBtn.style.display = "inline-block";
+      formTitle.textContent = `Edit Patient #${p.id}`;
+      submitBtn.textContent = "Update Patient";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function loadPatients() {
+      clearBanner();
+      try {
+        const res = await fetch(API_BASE);
+        if (!res.ok) {
+          showBanner(`Failed to load patients (HTTP ${res.status}).`, "error");
+          renderTable([]);
+          return;
+        }
+        cachedPatients = await res.json();
+        updateStats(cachedPatients);
+        applyFilters();
+      } catch (err) {
+        renderTable([]);
+        showBanner("Cannot reach backend at http://localhost:8080/api/patients. Ensure Spring Boot is running.", "error");
+      }
+    }
+
+    function applyFilters() {
+      clearBanner();
+      const nameVal = document.getElementById("filterName").value.trim().toLowerCase();
+      const wardVal = document.getElementById("filterWard").value.trim();
+      const deptVal = document.getElementById("filterDepartment").value.trim();
+      const doctorVal = document.getElementById("filterDoctor").value.trim();
+      const statusVal = document.getElementById("filterStatus").value.trim();
+
+      const filtered = cachedPatients.filter(p => {
+        const matchesName = !nameVal || (p.name || "").toLowerCase().includes(nameVal);
+        const matchesWard = !wardVal || (p.ward || "") === wardVal;
+        const matchesDept = !deptVal || (p.department || "") === deptVal;
+        const matchesDoctor = !doctorVal || (p.doctor || "") === doctorVal;
+        const matchesStatus = !statusVal || (p.status || "Admitted") === statusVal;
+        return matchesName && matchesWard && matchesDept && matchesDoctor && matchesStatus;
+      });
+
+      renderTable(filtered);
+    }
+
+    function resetFilters() {
+      document.getElementById("filterName").value = "";
+      document.getElementById("filterWard").value = "";
+      document.getElementById("filterDepartment").value = "";
+      document.getElementById("filterDoctor").value = "";
+      document.getElementById("filterStatus").value = "";
+      clearBanner();
+      renderTable(cachedPatients);
+    }
+
+    function renderTable(patients) {
+      if (!patients.length) {
+        patientsBody.innerHTML = `<tr><td colspan="10">No patient records found.</td></tr>`;
+        return;
+      }
+
+      patientsBody.innerHTML = patients.map(p => {
+        const statusClass = (p.status || "").toLowerCase() === "discharged" ? "discharged" : "admitted";
+        return `
+          <tr>
+            <td>${p.id}</td>
+            <td>${escapeHtml(p.name)}</td>
+            <td>${p.age}</td>
+            <td>${escapeHtml(p.gender)}</td>
+            <td>${escapeHtml(p.ward)}</td>
+            <td>${escapeHtml(p.department)}</td>
+            <td>${escapeHtml(p.doctor)}</td>
+            <td>${escapeHtml(p.admissionDate)}</td>
+            <td><span class="badge ${statusClass}">${escapeHtml(p.status || "Admitted")}</span></td>
+            <td class="row-actions">
+              <button type="button" onclick="startEdit(${p.id})">Edit</button>
+              ${statusClass !== "discharged" ? `<button type="button" onclick="dischargePatient(${p.id})">Discharge</button>` : ""}
+              <button type="button" class="danger" onclick="deletePatient(${p.id})">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+   
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearBanner();
+
+      const id = document.getElementById("patientId").value;
+      const admissionDateVal = document.getElementById("admissionDate").value || todayIso();
+
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        age: Number(document.getElementById("age").value),
+        gender: document.getElementById("gender").value,
+        ward: document.getElementById("ward").value,
+        department: document.getElementById("department").value,
+        doctor: document.getElementById("doctor").value,
+        admissionDate: admissionDateVal
+      };
+
+      if (id) {
+        payload.status = document.getElementById("status").value;
+      }
+
+      const method = id ? "PUT" : "POST";
+      const targetUrl = id ? `${API_BASE}/${id}` : API_BASE;
+
+      try {
+        const res = await fetch(targetUrl, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          const firstFieldError = Array.isArray(err.errors) && err.errors.length
+            ? err.errors.map(x => x.defaultMessage || x.field).join(", ")
+            : "";
+          const msg = firstFieldError || err.message || `Validation or server error (HTTP ${res.status}).`;
+          showBanner(msg, "error");
+          return;
+        }
+
+        resetForm();
+        await loadPatients();
+        showBanner(id ? `Updated patient #${id}.` : "Patient admitted and saved.", "info");
+      } catch (err) {
+        showBanner("Failed to send request to backend. Check that Spring Boot is running on port 8080.", "error");
+      }
+    });
+
+    async function dischargePatient(id) {
+      clearBanner();
+      try {
+        const res = await fetch(`${API_BASE}/${id}/discharge`, { method: "PATCH" });
+        if (!res.ok) {
+          showBanner(`Could not discharge patient #${id} (HTTP ${res.status}).`, "error");
+          return;
+        }
+        await loadPatients();
+        showBanner(`Patient #${id} marked as Discharged.`, "info");
+      } catch (err) {
+        showBanner("Failed to discharge patient due to network error.", "error");
+      }
+    }
+
+    async function deletePatient(id) {
+      clearBanner();
+      try {
+        const res = await fetch(`${API_BASE}/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          showBanner(`Could not delete patient #${id} (HTTP ${res.status}).`, "error");
+          return;
+        }
+        await loadPatients();
+        showBanner(`Deleted patient #${id}.`, "info");
+      } catch (err) {
+        showBanner("Failed to delete patient due to network error.", "error");
+      }
+    }
+
+    document.getElementById("applyFiltersBtn").addEventListener("click", applyFilters);
+    document.getElementById("resetFiltersBtn").addEventListener("click", resetFilters);
+    cancelEditBtn.addEventListener("click", resetForm);
+
+    loadPatients();
+  </script>
+</body>
+</html>
